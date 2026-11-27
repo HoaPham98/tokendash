@@ -1,0 +1,37 @@
+{
+  "name": "tokendash",
+  "version": "0.1.0",
+  "description": "Cross-platform local AI usage & cost analytics dashboard and system-tray daemon",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "prepare": "svelte-kit sync || echo ''",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "tauri": "tauri",
+    "start": "src-tauri/target/release/tokendash.exe",
+    "install:skin": "powershell -ExecutionPolicy Bypass -File examples/rainmeter/install-rainmeter-skin.ps1",
+    "pack:wallpaper": "powershell -ExecutionPolicy Bypass -File examples/lively-wallpaper/pack-lively-wallpaper.ps1"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-opener": "^2",
+    "chart.js": "^4.6.2",
+    "lucide-svelte": "^1.0.1"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^3.0.10",
+    "@sveltejs/kit": "^2.65.1",
+    "@sveltejs/vite-plugin-svelte": "^7.1.2",
+    "@tailwindcss/vite": "^4.3.4",
+    "@tauri-apps/cli": "^2",
+    "svelte": "^5.56.3",
+    "svelte-check": "^4.6.0",
+    "tailwindcss": "^4.3.4",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.16"
+  }
+}

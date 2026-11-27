@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TokenDash — AI Usage Analytics</title>
+    <meta name="application-name" content="TokenDash" />
+    <meta name="theme-color" content="#0F172A" />
+    <meta name="description" content="TokenDash — Local AI Usage & Cost Analytics Dashboard" />
+
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <!-- Web Fonts: Fira Sans & Fira Code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    %sveltekit.head%
+  </head>
+  <body
+    class="bg-[#0F172A] text-[#F8FAFC] selection:bg-emerald-500/30 selection:text-emerald-200"
+    data-sveltekit-preload-data="hover"
+  >
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

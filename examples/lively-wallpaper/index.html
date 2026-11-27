@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The 25th Hour - AI Usage Wallpaper</title>
+  <link rel="stylesheet" href="css/25th-hour.css">
+  <link rel="stylesheet" href="css/aiusage-hud.css">
+</head>
+<body>
+  <div id="wallpaper-container">
+    <!-- Starfield -->
+    <div id="star-field"></div>
+
+    <!-- Celestial Sun / Moon -->
+    <div id="celestial-glow"></div>
+    <div id="celestial-body"></div>
+
+    <!-- Far Mountains (Background) -->
+    <svg class="landscape-layer" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+      <path id="mountain-far" d="M0,740 L180,630 L360,680 L540,560 L720,670 L930,520 L1140,640 L1320,550 L1530,680 L1740,610 L1920,720 L1920,1080 L0,1080 Z" />
+    </svg>
+
+    <!-- Mid Mountains & Ridges -->
+    <svg class="landscape-layer" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+      <path id="mountain-mid" d="M0,790 L120,720 L280,770 L480,690 L680,750 L880,660 L1080,760 L1280,700 L1480,780 L1700,710 L1920,790 L1920,1080 L0,1080 Z" />
+    </svg>
+
+    <!-- Lake & Water Surface -->
+    <div id="lake-surface">
+      <div class="water-reflection"></div>
+    </div>
+
+    <!-- Near Shore, Pine Forest & Watchtower -->
+    <svg class="landscape-layer" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+      <!-- Near hill & shoreline -->
+      <path id="mountain-near" d="
+        M0,820 
+        L60,780 L90,820 L140,770 L180,820 L230,760 L270,820 L340,780 L400,830
+        L450,810 L520,830 L600,820 L750,830 L900,825 L1100,830 L1300,825 L1500,830 L1700,820 L1920,835
+        L1920,1080 L0,1080 Z
+      " />
+      <!-- Watchtower Silhouette (Position: x=1420, y=740) -->
+      <polygon id="watchtower-roof" points="1405,745 1435,720 1465,745" fill="var(--near-mountain)" />
+      <rect id="watchtower-cabin" x="1412" y="745" width="46" height="30" fill="var(--near-mountain)" />
+      <line x1="1418" y1="775" x2="1410" y2="825" stroke="var(--near-mountain)" stroke-width="5" />
+      <line x1="1452" y1="775" x2="1460" y2="825" stroke="var(--near-mountain)" stroke-width="5" />
+      <line x1="1410" y1="795" x2="1460" y2="815" stroke="var(--near-mountain)" stroke-width="3" />
+      <line x1="1460" y1="795" x2="1410" y2="815" stroke="var(--near-mountain)" stroke-width="3" />
+    </svg>
+
+    <!-- Watchtower Cabin Window Light -->
+    <div class="tower-light" style="left: 74.5%; top: 70.8%;"></div>
+
+    <!-- Original Digital Clock Display -->
+    <div id="ambient-clock-container">
+      <div id="ambient-clock-time">12:00:00</div>
+      <div id="ambient-clock-date">WED, NOV 19</div>
+    </div>
+
+    <!-- Top-Right AI Usage HUD Overlay -->
+    <div id="ai-usage-hud" class="hud-container">
+      <div class="hud-header">
+        <div class="hud-title-wrap">
+          <span id="hud-status-dot" class="status-dot online" title="Daemon Connected"></span>
+          <span class="hud-title">AI USAGE</span>
+        </div>
+        <div id="hud-today-cost" class="hud-highlight-value">$0.00</div>
+      </div>
+
+      <div class="hud-stats-row">
+        <div class="stat-item">
+          <span class="stat-label">TODAY TOKENS</span>
+          <span id="hud-today-tokens" class="stat-val">0</span>
+        </div>
+        <div class="stat-separator"></div>
+        <div class="stat-item">
+          <span class="stat-label">CACHE HIT</span>
+          <span id="hud-cache-hit" class="stat-val">0.0%</span>
+        </div>
+      </div>
+
+      <div class="hud-chart-section">
+        <div class="chart-header">
+          <span id="hud-chart-label" class="chart-title">LAST 7 DAYS</span>
+          <span id="hud-delta-label" class="chart-sub">--</span>
+        </div>
+        <div id="hud-bar-chart" class="bar-chart-container">
+          <!-- Dynamically populated by aiusage-hud.js -->
+        </div>
+      </div>
+
+      <div class="hud-footer">
+        <span class="hud-hint">Click to refresh</span>
+        <span id="hud-updated-badge" class="hud-updated-badge">--</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/25th-hour.js"></script>
+  <script src="js/aiusage-hud.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.init25thHour) window.init25thHour();
+      if (window.initAiUsageHud) window.initAiUsageHud();
+    });
+  </script>
+</body>
+</html>

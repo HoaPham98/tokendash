@@ -1,0 +1,189 @@
+:root {
+  --sky-top: #2d6898;
+  --sky-bottom: #99c2db;
+  --far-mountain: #335875;
+  --mid-mountain: #204059;
+  --near-mountain: #122738;
+  --water-top: #3b6d94;
+  --water-bottom: #264e6e;
+  --stars-opacity: 0;
+  --tower-light-opacity: 0;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #050816;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+#wallpaper-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-bottom) 65%);
+  transition: background 1.5s ease;
+}
+
+/* Stars */
+#star-field {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 60%;
+  pointer-events: none;
+  opacity: var(--stars-opacity);
+  transition: opacity 2s ease;
+  z-index: 1;
+}
+
+.star {
+  position: absolute;
+  background-color: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 3px rgba(255, 255, 255, 0.8);
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+/* Sun / Moon */
+#celestial-glow {
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  filter: blur(28px);
+  pointer-events: none;
+  z-index: 2;
+  transition: background 1s ease, left 1s linear, top 1s linear;
+}
+
+#celestial-body {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.6);
+  z-index: 3;
+  transition: background 1s ease, left 1s linear, top 1s linear;
+}
+
+/* Mountain & Landscape SVG Layers */
+.landscape-layer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#mountain-far {
+  z-index: 4;
+  fill: var(--far-mountain);
+  transition: fill 1.5s ease;
+}
+
+#mountain-mid {
+  z-index: 5;
+  fill: var(--mid-mountain);
+  transition: fill 1.5s ease;
+}
+
+#mountain-near {
+  z-index: 6;
+  fill: var(--near-mountain);
+  transition: fill 1.5s ease;
+}
+
+/* Water Lake */
+#lake-surface {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 25%;
+  background: linear-gradient(to bottom, var(--water-top) 0%, var(--water-bottom) 100%);
+  z-index: 7;
+  overflow: hidden;
+  transition: background 1.5s ease;
+}
+
+.water-reflection {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 4px,
+    rgba(255, 255, 255, 0.03) 4px,
+    rgba(255, 255, 255, 0.03) 8px
+  );
+  animation: waterRipple 8s ease-in-out infinite alternate;
+}
+
+@keyframes waterRipple {
+  0% { transform: scaleY(1) translateY(0); opacity: 0.5; }
+  100% { transform: scaleY(1.05) translateY(2px); opacity: 0.8; }
+}
+
+/* Watchtower Window Glow */
+.tower-light {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background-color: #f59e0b;
+  border-radius: 1px;
+  box-shadow: 0 0 12px #f59e0b, 0 0 24px rgba(245, 158, 11, 0.6);
+  opacity: var(--tower-light-opacity);
+  transition: opacity 1.5s ease;
+  z-index: 8;
+}
+
+/* Native Digital Clock Display */
+#ambient-clock-container {
+  position: absolute;
+  top: 32%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: #ffffff;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.7);
+  z-index: 10;
+  pointer-events: none;
+}
+
+#ambient-clock-time {
+  font-size: 5.5rem;
+  font-weight: 200;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.92;
+}
+
+#ambient-clock-date {
+  margin-top: 8px;
+  font-size: 1.1rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  opacity: 0.75;
+}

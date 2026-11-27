@@ -1,0 +1,54 @@
+{
+  "hudVisible": {
+    "type": "checkbox",
+    "text": "Show AI Usage HUD",
+    "value": true,
+    "help": "Toggle visibility of top-right AI Usage HUD"
+  },
+  "hudOpacity": {
+    "type": "slider",
+    "text": "HUD Glass Opacity (%)",
+    "min": 10,
+    "max": 95,
+    "step": 5,
+    "value": 45,
+    "help": "Adjust frosted glass background opacity"
+  },
+  "chartMetric": {
+    "type": "dropdown",
+    "text": "7-Day Chart Metric",
+    "options": [
+      "Cost ($)",
+      "Tokens"
+    ],
+    "value": 0,
+    "help": "Choose whether 7-day mini chart shows Cost ($) or Token count"
+  },
+  "refreshInterval": {
+    "type": "slider",
+    "text": "Refresh Rate (seconds)",
+    "min": 30,
+    "max": 300,
+    "step": 15,
+    "value": 60,
+    "help": "How often the HUD polls local daemon for updates"
+  },
+  "hudOffsetTop": {
+    "type": "slider",
+    "text": "Top Margin (px)",
+    "min": 10,
+    "max": 120,
+    "step": 5,
+    "value": 24,
+    "help": "Distance in pixels from top screen border"
+  },
+  "hudOffsetRight": {
+    "type": "slider",
+    "text": "Right Margin (px)",
+    "min": 10,
+    "max": 120,
+    "step": 5,
+    "value": 24,
+    "help": "Distance in pixels from right screen border"
+  }
+}

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
+  <defs>
+    <!-- Background Dark Slate gradient -->
+    <linearGradient id="bg-grad" x1="128" y1="80" x2="896" y2="944" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="55%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#090E1A" />
+    </linearGradient>
+
+    <!-- Subtle inner border glow -->
+    <linearGradient id="border-grad" x1="160" y1="96" x2="864" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45" />
+      <stop offset="50%" stop-color="#22C55E" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#A78BFA" stop-opacity="0.25" />
+    </linearGradient>
+
+    <!-- Ambient radial glow behind bars -->
+    <radialGradient id="ambient-glow" cx="50%" cy="54%" r="44%">
+      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.24" />
+      <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Bar gradients -->
+    <linearGradient id="bar-1" x1="0" y1="540" x2="0" y2="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+
+    <linearGradient id="bar-2" x1="0" y1="390" x2="0" y2="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+
+    <linearGradient id="bar-3" x1="0" y1="250" x2="0" y2="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4ADE80" />
+      <stop offset="100%" stop-color="#16A34A" />
+    </linearGradient>
+
+    <!-- AI 4-point Spark gradient -->
+    <linearGradient id="spark-grad" x1="250" y1="190" x2="430" y2="370" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC" />
+      <stop offset="55%" stop-color="#A7F3D0" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle container -->
+  <rect x="48" y="48" width="928" height="928" rx="220" fill="url(#bg-grad)" />
+  <rect x="48" y="48" width="928" height="928" rx="220" fill="url(#ambient-glow)" />
+  <rect
+    x="56"
+    y="56"
+    width="912"
+    height="912"
+    rx="212"
+    stroke="url(#border-grad)"
+    stroke-width="16"
+  />
+
+  <!-- Baseline subtle rule -->
+  <rect x="212" y="796" width="600" height="16" rx="8" fill="#334155" opacity="0.65" />
+
+  <!-- Three ascending telemetry bars -->
+  <rect x="236" y="536" width="136" height="232" rx="40" fill="url(#bar-1)" />
+  <rect x="444" y="392" width="136" height="376" rx="40" fill="url(#bar-2)" />
+  <rect x="652" y="248" width="136" height="520" rx="40" fill="url(#bar-3)" />
+
+  <!-- AI 4-point Spark -->
+  <path
+    d="M324 176
+       C329 248, 344 263, 416 268
+       C344 273, 329 288, 324 360
+       C319 288, 304 273, 232 268
+       C304 263, 319 248, 324 176 Z"
+    fill="url(#spark-grad)"
+  />
+</svg>
