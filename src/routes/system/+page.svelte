@@ -1,9 +1,19 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { analyticsStore } from '$lib/stores/analytics.svelte';
-  import { fetchEngineStatus, triggerEngineUpdate } from '$lib/api';
-  import type { EngineStatus } from '$lib/types';
-  import { Check, Copy, RefreshCw, Server, Terminal, ArrowUpCircle } from 'lucide-svelte';
+  import {
+    fetchAppUpdateStatus,
+    fetchEngineStatus,
+    triggerAppUpdate,
+    triggerEngineUpdate,
+  } from '$lib/api';
+  import type { AppUpdateStatus, EngineStatus } from '$lib/types';
+  import { Check, Copy, Download, RefreshCw, Server, Terminal, ArrowUpCircle } from 'lucide-svelte';
+
+  let appStatus = $state<AppUpdateStatus | null>(null);
+  let loadingAppStatus = $state(false);
+  let updatingApp = $state(false);
+  let appUpdateMessage = $state('');
 
   let engineStatus = $state<EngineStatus | null>(null);
   let loadingStatus = $state(false);
@@ -54,7 +64,51 @@
       consumer: 'System Console',
       desc: 'Download and update embedded ccusage CLI binary',
     },
+    {
+      method: 'GET',
+      path: '/api/app/status',
+      consumer: 'System Console & Sidebar',
+      desc: 'Check TokenDash app version and pending update (?check=1 to refresh)',
+    },
+    {
+      method: 'POST',
+      path: '/api/app/update',
+      consumer: 'System Console',
+      desc: 'Download, verify, and install signed TokenDash update',
+    },
   ];
+
+  async function loadAppStatus(forceCheck = false) {
+    loadingAppStatus = true;
+    if (forceCheck) {
+      appUpdateMessage = '';
+    }
+    try {
+      appStatus = await fetchAppUpdateStatus(forceCheck);
+    } catch (err: unknown) {
+      appUpdateMessage = err instanceof Error ? err.message : String(err);
+    } finally {
+      loadingAppStatus = false;
+    }
+  }
+
+  async function handleAppUpdate() {
+    updatingApp = true;
+    appUpdateMessage = '';
+    try {
+      const res = await triggerAppUpdate();
+      if (res.success) {
+        appUpdateMessage = `Installed TokenDash v${res.updated_version ?? 'latest'}. Restarting daemon...`;
+      } else {
+        appUpdateMessage = res.error ?? 'App update failed';
+      }
+    } catch (err: unknown) {
+      appUpdateMessage = err instanceof Error ? err.message : String(err);
+    } finally {
+      updatingApp = false;
+      await loadAppStatus(false);
+    }
+  }
 
   async function loadStatus() {
     loadingStatus = true;
@@ -97,6 +151,7 @@
 
   onMount(() => {
     void loadStatus();
+    void loadAppStatus(false);
   });
 </script>
 
@@ -104,11 +159,85 @@
   <div>
     <h1 class="text-xl font-bold tracking-tight text-slate-50">System & API</h1>
     <p class="text-xs text-slate-400">
-      Manage the ccusage CLI engine and inspect local HTTP APIs exposed for decor apps
+      Manage TokenDash app updates, the ccusage CLI engine, and local HTTP APIs exposed for decor apps
     </p>
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <!-- TokenDash App Update Card -->
+    <section class="p-5 rounded-xl bg-[#1B2336] border border-slate-700/40 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 text-sm font-semibold text-slate-100">
+          <Download class="w-4 h-4 text-amber-400" aria-hidden="true" />
+          <span>TokenDash App</span>
+        </div>
+        <button
+          type="button"
+          onclick={() => loadAppStatus(true)}
+          disabled={loadingAppStatus || updatingApp}
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0F172A] border border-slate-700/60 text-xs font-mono text-slate-300 hover:text-white cursor-pointer disabled:opacity-50"
+        >
+          <RefreshCw class="w-3 h-3 {loadingAppStatus ? 'animate-spin' : ''}" aria-hidden="true" />
+          <span>Check</span>
+        </button>
+      </div>
+
+      {#if appStatus}
+        <div class="grid grid-cols-2 gap-3 text-xs font-mono">
+          <div class="p-3 rounded-lg bg-[#0F172A] border border-slate-700/40">
+            <div class="text-slate-400 text-[11px]">Installed Version</div>
+            <div class="text-base font-bold text-slate-100 mt-0.5">
+              v{appStatus.current_version}
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-[#0F172A] border border-slate-700/40">
+            <div class="text-slate-400 text-[11px]">Latest Version</div>
+            <div class="text-base font-bold {appStatus.update_available ? 'text-amber-400' : 'text-emerald-400'} mt-0.5">
+              {appStatus.latest_version ? `v${appStatus.latest_version.replace(/^v/, '')}` : '—'}
+            </div>
+          </div>
+        </div>
+
+        {#if appStatus.body}
+          <div class="p-2.5 rounded-lg bg-[#0F172A] border border-slate-700/40 text-xs text-slate-300 whitespace-pre-line max-h-24 overflow-y-auto">
+            {appStatus.body}
+          </div>
+        {/if}
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <span class="text-xs font-mono {appStatus.update_available ? 'text-amber-400' : 'text-emerald-400'}">
+            {#if appStatus.downloading || updatingApp}
+              Downloading & verifying update...
+            {:else if appStatus.update_available}
+              Update available
+            {:else if appStatus.last_checked}
+              TokenDash is up to date
+            {:else}
+              Not checked yet
+            {/if}
+          </span>
+
+          <button
+            type="button"
+            onclick={handleAppUpdate}
+            disabled={updatingApp || appStatus.downloading || !appStatus.update_available}
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-mono font-semibold cursor-pointer disabled:opacity-50"
+          >
+            <ArrowUpCircle class="w-4 h-4" aria-hidden="true" />
+            <span>{updatingApp || appStatus.downloading ? 'Updating...' : 'Update & Restart'}</span>
+          </button>
+        </div>
+
+        {#if appUpdateMessage || appStatus.error}
+          <div class="p-2.5 rounded-lg bg-[#0F172A] border border-slate-700/50 text-xs font-mono text-slate-200">
+            {appUpdateMessage || appStatus.error}
+          </div>
+        {/if}
+      {:else}
+        <div class="text-xs font-mono text-slate-400">Loading TokenDash update status...</div>
+      {/if}
+    </section>
+
     <!-- CLI Engine Card -->
     <section class="p-5 rounded-xl bg-[#1B2336] border border-slate-700/40 space-y-4">
       <div class="flex items-center justify-between">

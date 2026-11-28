@@ -151,4 +151,20 @@ export interface EngineUpdateResult {
   error?: string;
 }
 
+export interface AppUpdateStatus {
+  current_version: string;
+  latest_version: string | null;
+  update_available: boolean;
+  downloading: boolean;
+  body?: string | null;
+  last_checked?: string | null;
+  error?: string | null;
+}
+
+export interface AppUpdateResult {
+  success: boolean;
+  updated_version?: string;
+  error?: string;
+}
+
 export type DatePreset = '7d' | '30d' | '90d' | 'all' | 'custom';

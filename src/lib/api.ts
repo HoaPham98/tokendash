@@ -1,6 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
 import type {
   AnalyticsReport,
+  AppUpdateResult,
+  AppUpdateStatus,
   DashboardSummary,
   EngineStatus,
   EngineUpdateResult,
@@ -97,6 +99,23 @@ export async function fetchEngineStatus(): Promise<EngineStatus> {
 
 export async function triggerEngineUpdate(): Promise<EngineUpdateResult> {
   const res = await fetch('/api/engine/update', { method: 'POST' });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+  }
+  return await res.json();
+}
+
+export async function fetchAppUpdateStatus(forceCheck = false): Promise<AppUpdateStatus> {
+  const url = forceCheck ? '/api/app/status?check=1' : '/api/app/status';
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+  }
+  return await res.json();
+}
+
+export async function triggerAppUpdate(): Promise<AppUpdateResult> {
+  const res = await fetch('/api/app/update', { method: 'POST' });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}: ${res.statusText}`);
   }

@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import '../app.css';
   import { analyticsStore } from '$lib/stores/analytics.svelte';
+  import { fetchAppUpdateStatus } from '$lib/api';
   import { formatRelativeTime } from '$lib/format';
   import type { DatePreset } from '$lib/types';
   import {
@@ -23,6 +24,7 @@
 
   let sidebarCollapsed = $state(false);
   let mobileMenuOpen = $state(false);
+  let appUpdateAvailable = $state(false);
 
   const navItems = [
     { href: '/', label: 'Overview', icon: Activity },
@@ -66,8 +68,20 @@
     void analyticsStore.load(false);
     const stopPolling = analyticsStore.startVisibilityAwarePolling(60_000);
 
+    const checkCachedAppUpdate = () => {
+      void fetchAppUpdateStatus(false)
+        .then((status) => {
+          appUpdateAvailable = Boolean(status?.update_available);
+        })
+        .catch(() => {});
+    };
+
+    checkCachedAppUpdate();
+    const delayedAppUpdateTimer = window.setTimeout(checkCachedAppUpdate, 6500);
+
     return () => {
       window.removeEventListener('hashchange', applyLegacyDeepLink);
+      window.clearTimeout(delayedAppUpdateTimer);
       stopPolling();
     };
   });
@@ -133,13 +147,26 @@
           href={item.href}
           onclick={() => (mobileMenuOpen = false)}
           title={sidebarCollapsed ? item.label : undefined}
-          class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors {active
+          class="relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors {active
             ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
             : 'text-slate-300 hover:text-white hover:bg-slate-800/60 border border-transparent'}"
         >
           <Icon class="w-4 h-4 shrink-0" aria-hidden="true" />
           {#if !sidebarCollapsed}
             <span class="truncate">{item.label}</span>
+            {#if item.href === '/system' && appUpdateAvailable}
+              <span
+                class="ml-auto inline-flex h-2 w-2 shrink-0 rounded-full bg-amber-400"
+                title="TokenDash update available"
+                aria-label="TokenDash update available"
+              ></span>
+            {/if}
+          {:else if item.href === '/system' && appUpdateAvailable}
+            <span
+              class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-amber-400"
+              title="TokenDash update available"
+              aria-label="TokenDash update available"
+            ></span>
           {/if}
         </a>
       {/each}

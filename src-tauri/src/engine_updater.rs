@@ -276,7 +276,7 @@ pub fn perform_engine_update() -> Result<String, String> {
     Ok(info.version)
 }
 
-fn now_timestamp() -> String {
+pub fn now_timestamp() -> String {
     let now = std::time::SystemTime::now();
     let duration = now.duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
     format!("{}.{:03}Z", duration.as_secs(), duration.subsec_millis())

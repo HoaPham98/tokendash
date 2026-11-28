@@ -1,3 +1,4 @@
+use crate::app_updater::{AppUpdateResult, AppUpdateState, AppUpdateStatus};
 use crate::ccusage_service::UsageService;
 use rust_embed::RustEmbed;
 use std::net::UdpSocket;
@@ -6,6 +7,13 @@ use tiny_http::{Header, Response, Server, StatusCode};
 #[derive(RustEmbed)]
 #[folder = "../build"]
 pub struct WebAssets;
+
+fn respond_json(request: tiny_http::Request, cors_header: Header, body: String) {
+    let mut response = Response::from_string(body);
+    response.add_header(cors_header);
+    response.add_header(Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..]).unwrap());
+    let _ = request.respond(response);
+}
 
 pub fn get_local_ip() -> String {
     if let Ok(socket) = UdpSocket::bind("0.0.0.0:0") {
@@ -18,7 +26,7 @@ pub fn get_local_ip() -> String {
     "127.0.0.1".to_string()
 }
 
-pub fn start_web_server(service: UsageService, port: u16) {
+pub fn start_web_server(service: UsageService, port: u16, app_updater: Option<AppUpdateState>) {
     std::thread::spawn(move || {
         let mut server = None;
         let mut active_port = port;
@@ -164,12 +172,59 @@ pub fn start_web_server(service: UsageService, port: u16) {
                             "success": false,
                             "error": e
                         });
-                        let mut response = Response::from_string(res_json.to_string());
-                        response.add_header(cors_header);
-                        response.add_header(Header::from_bytes(&b"Content-Type"[..], &b"application/json"[..]).unwrap());
-                        let _ = request.respond(response);
+                        respond_json(request, cors_header, res_json.to_string());
                     }
                 }
+            } else if path == "/api/app/status" {
+                let force_check = url.contains("check=1")
+                    || url.contains("check=true")
+                    || url.contains("refresh=1")
+                    || url.contains("refresh=true");
+                let status = match &app_updater {
+                    Some(updater) => {
+                        if force_check {
+                            updater.check_for_updates()
+                        } else {
+                            updater.current_status()
+                        }
+                    }
+                    None => AppUpdateStatus {
+                        current_version: env!("CARGO_PKG_VERSION").to_string(),
+                        latest_version: None,
+                        update_available: false,
+                        downloading: false,
+                        body: None,
+                        last_checked: None,
+                        error: None,
+                    },
+                };
+                let json = serde_json::to_string(&status).unwrap_or_default();
+                respond_json(request, cors_header, json);
+            } else if path == "/api/app/update" {
+                let result = match &app_updater {
+                    Some(updater) => match updater.install_update() {
+                        Ok(version) => {
+                            updater.schedule_restart(750);
+                            AppUpdateResult {
+                                success: true,
+                                updated_version: Some(version),
+                                error: None,
+                            }
+                        }
+                        Err(err) => AppUpdateResult {
+                            success: false,
+                            updated_version: None,
+                            error: Some(err),
+                        },
+                    },
+                    None => AppUpdateResult {
+                        success: false,
+                        updated_version: None,
+                        error: Some("App updater is not available in this context.".to_string()),
+                    },
+                };
+                let json = serde_json::to_string(&result).unwrap_or_default();
+                respond_json(request, cors_header, json);
             } else {
                 // Serve memory-embedded static files (HTML, JS, CSS, fonts, icons)
                 let rel_path = if path == "/" {
@@ -227,7 +282,7 @@ mod tests {
         ).unwrap();
         let service = UsageService::from_report_for_test(&report);
         let port = 3899;
-        start_web_server(service, port);
+        start_web_server(service, port, None);
         std::thread::sleep(std::time::Duration::from_millis(200));
 
         if let Ok(mut stream) = std::net::TcpStream::connect(format!("127.0.0.1:{}", port)) {
@@ -251,7 +306,7 @@ mod tests {
         // Test HTTP serving of embedded assets
         let service = UsageService::new();
         let port = 3898;
-        start_web_server(service, port);
+        start_web_server(service, port, None);
         std::thread::sleep(std::time::Duration::from_millis(200));
 
         use std::io::{Read, Write};
@@ -283,7 +338,7 @@ mod tests {
         ).unwrap();
         let service = UsageService::from_report_for_test(&report);
         let port = 3897;
-        start_web_server(service, port);
+        start_web_server(service, port, None);
         std::thread::sleep(std::time::Duration::from_millis(200));
 
         if let Ok(mut stream) = std::net::TcpStream::connect(format!("127.0.0.1:{}", port)) {
@@ -304,7 +359,7 @@ mod tests {
     fn test_web_server_engine_status_api() {
         let service = UsageService::new();
         let port = 3896;
-        start_web_server(service, port);
+        start_web_server(service, port, None);
         std::thread::sleep(std::time::Duration::from_millis(200));
 
         if let Ok(mut stream) = std::net::TcpStream::connect(format!("127.0.0.1:{}", port)) {
@@ -316,6 +371,35 @@ mod tests {
             assert!(response.contains("200 OK"), "Expected 200 OK, got: {}", response);
             assert!(response.contains("application/json"), "Expected application/json header");
             assert!(response.contains("current_version"), "Expected current_version in response");
+        }
+    }
+
+    #[test]
+    fn test_web_server_app_status_api() {
+        let service = UsageService::new();
+        let updater = AppUpdateState::with_version("0.1.0");
+        updater.apply_check_result(
+            Ok(Some(crate::app_updater::AvailableUpdateInfo {
+                version: "0.2.0".to_string(),
+                body: Some("Release notes".to_string()),
+            })),
+            "1700000000".to_string(),
+        );
+        let port = 3895;
+        start_web_server(service, port, Some(updater));
+        std::thread::sleep(std::time::Duration::from_millis(200));
+
+        if let Ok(mut stream) = std::net::TcpStream::connect(format!("127.0.0.1:{}", port)) {
+            use std::io::{Read, Write};
+            let req = format!("GET /api/app/status HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\r\n", port);
+            let _ = stream.write_all(req.as_bytes());
+            let mut response = String::new();
+            let _ = stream.read_to_string(&mut response);
+            assert!(response.contains("200 OK"), "Expected 200 OK, got: {}", response);
+            assert!(response.contains("application/json"), "Expected application/json header");
+            assert!(response.contains("\"current_version\":\"0.1.0\""), "Expected current_version in response: {}", response);
+            assert!(response.contains("\"latest_version\":\"0.2.0\""), "Expected latest_version in response: {}", response);
+            assert!(response.contains("\"update_available\":true"), "Expected update_available in response: {}", response);
         }
     }
 }

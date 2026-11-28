@@ -1,3 +1,4 @@
+pub mod app_updater;
 pub mod ccusage_service;
 mod commands;
 pub mod engine_updater;
@@ -5,6 +6,7 @@ mod model;
 pub mod model_catalog;
 pub mod web_server;
 
+use app_updater::AppUpdateState;
 use ccusage_service::UsageService;
 use commands::{
     get_analytics_data, get_network_info, get_sessions_data, get_usage_data, refresh_usage_data,
@@ -19,19 +21,24 @@ use web_server::start_web_server;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let service = UsageService::new();
-
-    // Start background local web server on port 3848
-    start_web_server(service.clone(), 3848);
+    let app_updater = AppUpdateState::new();
+    let service_for_setup = service.clone();
+    let app_updater_for_setup = app_updater.clone();
+    let app_updater_for_menu = app_updater.clone();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(service)
-        .setup(|app| {
+        .manage(app_updater)
+        .setup(move |app| {
             let initial_version = ccusage_service::find_existing_ccusage_binary()
                 .and_then(|p| ccusage_service::query_binary_version(&p))
                 .unwrap_or_else(|| "auto-download".to_string());
             let version_label = format!("ccusage ({})", initial_version);
+            let app_version_label = format!("TokenDash (v{})", env!("CARGO_PKG_VERSION"));
 
             let autostart_enabled = app.autolaunch().is_enabled().unwrap_or(false);
 
@@ -45,20 +52,30 @@ pub fn run() {
                 autostart_enabled,
                 None::<&str>,
             )?;
+            let app_update_item = MenuItem::with_id(app, "app_update", "Check for App Updates", true, None::<&str>)?;
+            let app_version_item = MenuItem::with_id(app, "app_version", &app_version_label, false, None::<&str>)?;
+            let sep2 = PredefinedMenuItem::separator(app)?;
             let update_item = MenuItem::with_id(app, "check_cli_updates", "Check CLI Updates", true, None::<&str>)?;
             let version_item = MenuItem::with_id(app, "cli_version", &version_label, false, None::<&str>)?;
-            let sep2 = PredefinedMenuItem::separator(app)?;
+            let sep3 = PredefinedMenuItem::separator(app)?;
             let exit_item = MenuItem::with_id(app, "exit", "Exit", true, None::<&str>)?;
 
             let menu = Menu::with_items(app, &[
                 &open_item,
                 &sep1,
                 &autostart_item,
+                &app_update_item,
+                &app_version_item,
+                &sep2,
                 &update_item,
                 &version_item,
-                &sep2,
+                &sep3,
                 &exit_item,
             ])?;
+
+            app_updater_for_setup.attach_runtime(app.handle().clone(), app_update_item.clone());
+            app_updater_for_setup.spawn_startup_check();
+            start_web_server(service_for_setup.clone(), 3848, Some(app_updater_for_setup.clone()));
 
             let autostart_item_handle = autostart_item.clone();
             let version_item_handle = version_item.clone();
@@ -89,6 +106,29 @@ pub fn run() {
                                     let _ = autostart_item_handle.set_checked(currently_enabled);
                                 }
                             }
+                        }
+                        "app_update" => {
+                            let updater = app_updater_for_menu.clone();
+                            std::thread::spawn(move || {
+                                let current = updater.current_status();
+                                let available = if current.update_available {
+                                    true
+                                } else {
+                                    updater.check_for_updates().update_available
+                                };
+                                if available {
+                                    println!("Installing TokenDash app update...");
+                                    match updater.install_update() {
+                                        Ok(ver) => {
+                                            println!("Installed TokenDash v{}, restarting...", ver);
+                                            updater.schedule_restart(500);
+                                        }
+                                        Err(e) => eprintln!("Failed to install TokenDash update: {}", e),
+                                    }
+                                } else {
+                                    println!("TokenDash is already up to date.");
+                                }
+                            });
                         }
                         "check_cli_updates" => {
                             let ver_item = version_item_handle.clone();
